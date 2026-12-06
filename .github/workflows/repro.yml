@@ -7,7 +7,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [matroska, mp4]
+        include:
+          - {group: matroska, patch: 1}
+          - {group: mp4, patch: 0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -17,9 +19,11 @@ jobs:
       - name: repro
         env:
           G: ${{ matrix.group }}
+          PATCH: ${{ matrix.patch }}
         run: |
           cd fq
           git log -1 --format=%H
           mkdir -p format/testdata/fuzz/FuzzFormats
           cp ../repro/$G format/testdata/fuzz/FuzzFormats/case
-          FUZZTEST=1 GROUP="$G" go test -run 'FuzzFormats/case' ./format/ 2>&1 | grep -v 'seed#' | head -60 || true
+          FUZZTEST=1 GROUP="$G" if [ "$PATCH" = 1 ]; then git apply ../fix.patch; cp ../ebml_test.go format/ebml/; go test ./format/ebml/ 2>&1 | tail -5; fi
+          FUZZTEST=1 GROUP="$G" go test -timeout 40s -run 'FuzzFormats/case' ./format/ 2>&1 | grep -v 'seed#' | grep -aE "^(ok|FAIL|---|panic)|fq/format|fq/pkg|fq/internal" | head -50 || true
