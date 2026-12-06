@@ -1,0 +1,25 @@
+name: fq-repro
+on: workflow_dispatch
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [matroska, mp4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: wader/fq, path: fq}
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - name: repro
+        env:
+          G: ${{ matrix.group }}
+        run: |
+          cd fq
+          git log -1 --format=%H
+          mkdir -p format/testdata/fuzz/FuzzFormats
+          cp ../repro/$G format/testdata/fuzz/FuzzFormats/case
+          FUZZTEST=1 GROUP="$G" go test -run 'FuzzFormats/case' ./format/ 2>&1 | grep -v 'seed#' | head -60 || true
