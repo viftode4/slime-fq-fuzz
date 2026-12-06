@@ -1,0 +1,24 @@
+name: fq-fuzz
+on: workflow_dispatch
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [mp4, matroska, ogg, flac, mp3, png, jpeg, gif, tiff, webp, zip, tar, gzip, elf, macho, pe, pcap, wav, avi, protobuf, msgpack, cbor, bson, asn1_ber, x509, dns, tls, id3v2, zstd, bzip2, xz, pdf, mpeg_ts, mpeg_pes_packet, dex, wasm]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: wader/fq}
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - name: fuzz
+        env:
+          G: ${{ matrix.group }}
+        run: |
+          FUZZTEST=1 GROUP="$G" go test -run Fuzz -fuzz=FuzzFormats -fuzztime 60m ./format/ 2>&1 | tail -60 | tee out.txt || true
+          mkdir -p art; cp -r format/testdata/fuzz art/ 2>/dev/null || true; cp out.txt art/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "fq-${{ matrix.group }}", path: art}
