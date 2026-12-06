@@ -25,5 +25,5 @@ jobs:
           git log -1 --format=%H
           mkdir -p format/testdata/fuzz/FuzzFormats
           cp ../repro/$G format/testdata/fuzz/FuzzFormats/case
-          FUZZTEST=1 GROUP="$G" if [ "$PATCH" = 1 ]; then git apply ../fix.patch; cp ../ebml_test.go format/ebml/; go test ./format/ebml/ 2>&1 | tail -5; fi
+          if [ "$PATCH" = 1 ]; then git apply ../fix.patch; cp ../ebml_test.go format/ebml/; go test ./format/ebml/ 2>&1 | tail -5; fi
           FUZZTEST=1 GROUP="$G" go test -timeout 40s -run 'FuzzFormats/case' ./format/ 2>&1 | grep -v 'seed#' | grep -aE "^(ok|FAIL|---|panic)|fq/format|fq/pkg|fq/internal" | head -50 || true
