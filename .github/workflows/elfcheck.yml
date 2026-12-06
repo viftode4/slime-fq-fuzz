@@ -1,0 +1,19 @@
+name: elfcheck
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        ref: [master, elf-zero-entsize]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: viftode4/fq, ref: "${{ matrix.ref == 'master' && 'elf-zero-entsize' || matrix.ref }}"}
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - name: run
+        run: |
+          if [ "${{ matrix.ref }}" = master ]; then git checkout -q origin/master -- format/elf/elf.go; fi
+          go test ./format/ -run 'FuzzFormats' -count=1 2>&1 | grep -av 'seed#' | grep -aE "^(ok|FAIL|---|panic)|divide" | head
+          go test ./format/ -run 'TestFormats/elf' -count=1 2>&1 | tail -3
