@@ -1,0 +1,19 @@
+name: mkvcheck
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: wader/fq, path: fq}
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - run: |
+          cd fq
+          mkdir -p format/testdata/fuzz/FuzzFormats; cp ../seeds/mkv format/testdata/fuzz/FuzzFormats/mkv
+          echo "== master"; FUZZTEST=1 GROUP=matroska go test ./format/ -run 'FuzzFormats/mkv' -count=1 2>&1 | grep -aE "^(ok|FAIL|---|panic)|nil|format/" | head -8
+          git fetch -q origin pull/1453/head && git checkout -q FETCH_HEAD
+          mkdir -p format/testdata/fuzz/FuzzFormats; cp ../seeds/mkv format/testdata/fuzz/FuzzFormats/mkv
+          echo "== with 1453"; FUZZTEST=1 GROUP=matroska go test ./format/ -run 'FuzzFormats/mkv' -count=1 2>&1 | grep -aE "^(ok|FAIL|---|panic)|nil|format/" | head -8
