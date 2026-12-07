@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
         ref: [master, elf-zero-entsize]
     steps:
@@ -14,6 +15,6 @@ jobs:
         with: {go-version: stable}
       - name: run
         run: |
-          if [ "${{ matrix.ref }}" = master ]; then git checkout -q origin/master -- format/elf/elf.go; fi
+          if [ "${{ matrix.ref }}" = master ]; then git fetch -q origin master && git checkout -q FETCH_HEAD -- format/elf/elf.go; fi
           go test ./format/ -run 'FuzzFormats' -count=1 2>&1 | grep -av 'seed#' | grep -aE "^(ok|FAIL|---|panic)|divide" | head
           go test ./format/ -run 'TestFormats/elf' -count=1 2>&1 | tail -3
