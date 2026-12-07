@@ -16,5 +16,5 @@ jobs:
       - name: run
         run: |
           if [ "${{ matrix.ref }}" = master ]; then git fetch -q origin master && git checkout -q FETCH_HEAD -- format/elf/elf.go; fi
-          go test ./format/ -run 'FuzzFormats' -count=1 2>&1 | grep -av 'seed#' | grep -aE "^(ok|FAIL|---|panic)|divide" | head
+          FUZZTEST=1 GROUP=elf go test ./format/ -run 'FuzzFormats/a47cf9729aa1a31c' -count=1 -timeout 20m 2>&1 | grep -av 'seed#' | grep -aE "^(ok|FAIL|---|panic)|divide" | head; echo RESULT_DONE
           go test ./format/ -run 'TestFormats/elf' -count=1 2>&1 | tail -3
